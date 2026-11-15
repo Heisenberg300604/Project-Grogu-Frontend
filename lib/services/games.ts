@@ -4,20 +4,34 @@ import type { Game, NewGameInput, UpdateGameInput } from "@/lib/types";
 import { useGroguStore } from "@/lib/store/grogu-store";
 
 import { normalizeGame } from "./bootstrap";
-import { apiFetch } from "./http";
+import { apiFetch, ServiceError } from "./http";
+
+/**
+ * An API whose database predates public game pages (migration 013) accepts a
+ * save but drops `links` and returns a game without the field. Say so instead
+ * of letting the links vanish silently.
+ */
+function assertLinksStored(input: { links?: unknown[] }, raw: Game) {
+  if ((input.links?.length ?? 0) > 0 && !("links" in raw)) {
+    throw new ServiceError(
+      "Your other changes were saved, but the links weren't: the server's database needs the latest update (migrations 013–015).",
+      "server-error",
+    );
+  }
+}
 
 export async function createGame(input: NewGameInput): Promise<Game> {
-  const game = normalizeGame(
-    await apiFetch<Game>("/api/v1/games", {
-      method: "POST",
-      body: input,
-    }),
-  );
+  const raw = await apiFetch<Game>("/api/v1/games", {
+    method: "POST",
+    body: input,
+  });
+  const game = normalizeGame(raw);
 
   // Show the new row immediately, then re-read so server-derived values
   // (the developer's `gamesPublished` count, for one) stay correct.
   useGroguStore.getState().applyEntity("games", game);
   void useGroguStore.getState().refresh();
+  assertLinksStored(input, raw);
 
   return game;
 }
@@ -26,15 +40,15 @@ export async function updateGame(
   gameId: string,
   input: UpdateGameInput,
 ): Promise<Game> {
-  const game = normalizeGame(
-    await apiFetch<Game>(`/api/v1/games/${gameId}`, {
-      method: "PATCH",
-      body: input,
-    }),
-  );
+  const raw = await apiFetch<Game>(`/api/v1/games/${gameId}`, {
+    method: "PATCH",
+    body: input,
+  });
+  const game = normalizeGame(raw);
 
   useGroguStore.getState().applyEntity("games", game);
   void useGroguStore.getState().refresh();
+  assertLinksStored(input, raw);
 
   return game;
 }

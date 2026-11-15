@@ -20,6 +20,7 @@ import { DeveloperCard } from "@/components/games/developer-card";
 import { RequirementsList } from "@/components/playtests/requirements-list";
 import { TaskList } from "@/components/playtests/task-list";
 import { ApplyPanel } from "@/components/playtests/apply-panel";
+import { Markdown } from "@/components/ui/markdown";
 
 /** Section wrapper — heading plus content, no card. Keeps the page reading. */
 function Section({
@@ -182,16 +183,14 @@ export function PlaytestDetail({
       <Container className="grid gap-12 pb-20 lg:grid-cols-[1fr_21rem] lg:gap-14">
         <div className="min-w-0 space-y-8">
           <Section title="About the game">
-            <p className="text-base leading-relaxed text-muted-foreground">
-              {playtest.game.description}
-            </p>
+            <Markdown text={playtest.game.description} />
           </Section>
 
           <Section
             title="What you'll be testing"
             icon={Target}
-            description={playtest.summary}
           >
+            <Markdown text={playtest.summary} className="text-sm" />
             <ul className="space-y-2.5">
               {playtest.goals.map((goal) => (
                 <li

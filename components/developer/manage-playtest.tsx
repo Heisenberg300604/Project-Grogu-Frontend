@@ -43,6 +43,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessEditor } from "@/components/playtests/access-editor";
 import { RewardPoolPanel } from "@/components/developer/reward-pool-panel";
+import { markdownToPlainText } from "@/lib/markdown";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
 import { StatCard, StatCardGrid } from "@/components/dashboard/stat-card";
@@ -156,7 +157,7 @@ export function ManagePlaytest({ playtestId }: { playtestId: string }) {
         ]}
         eyebrow={playtest.game.title}
         title={playtest.title}
-        description={playtest.summary}
+        description={markdownToPlainText(playtest.summary, 220)}
         actions={
           <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
             <Select

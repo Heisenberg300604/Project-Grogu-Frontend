@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { getPublicGamePage } from "@/data";
 import { PublicGameView } from "@/components/games/public/public-game-view";
+import { markdownToPlainText } from "@/lib/markdown";
 
 export async function generateMetadata({
   params,
@@ -14,7 +15,7 @@ export async function generateMetadata({
   if (!page) return { title: "Game" };
   return {
     title: page.game.title,
-    description: page.game.tagline || page.game.description.slice(0, 160),
+    description: page.game.tagline || markdownToPlainText(page.game.description, 160),
   };
 }
 

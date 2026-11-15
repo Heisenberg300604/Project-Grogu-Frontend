@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { MetaItem, MetaRow } from "@/components/ui/meta";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { GameArt } from "@/components/games/game-cover";
+import { markdownToPlainText } from "@/lib/markdown";
 
 /**
  * Wide, editorial treatment of a single playtest — used to lead the Discover
@@ -67,7 +68,7 @@ export function FeaturedPlaytest({
         <div className="space-y-2">
           <h2 className="text-lg font-bold leading-snug">{playtest.title}</h2>
           <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-            {playtest.summary}
+            {markdownToPlainText(playtest.summary)}
           </p>
         </div>
 

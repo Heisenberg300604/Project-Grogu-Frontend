@@ -37,6 +37,7 @@ import { GameCover } from "@/components/games/game-cover";
 import { DeveloperCard } from "@/components/games/developer-card";
 import { PlaytestCard } from "@/components/playtests/playtest-card";
 import { GameReviews } from "@/components/games/public/game-reviews";
+import { Markdown } from "@/components/ui/markdown";
 
 function Section({
   id,
@@ -266,9 +267,11 @@ export function PublicGameView({
       <Container className="grid gap-12 pb-20 lg:grid-cols-[1fr_21rem] lg:gap-14">
         <div className="min-w-0 space-y-8">
           <Section title="About the game">
-            <p className="whitespace-pre-line text-base leading-relaxed text-muted-foreground">
-              {game.description || "The studio hasn't written a description yet."}
-            </p>
+            {game.description ? (
+              <Markdown text={game.description} />
+            ) : (
+              <p className="text-muted-foreground">The studio hasn&apos;t written a description yet.</p>
+            )}
           </Section>
 
           {playtests.length > 0 && (

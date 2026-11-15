@@ -36,6 +36,7 @@ import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/layout/page-header";
 import { GameArt } from "@/components/games/game-cover";
 import { PosterUpload } from "@/components/uploads/poster-upload";
+import { MarkdownPreview } from "@/components/ui/markdown-preview";
 
 const HUES = [190, 130, 25, 95, 275, 320, 210, 0, 50, 160];
 const STATUSES = Object.keys(GAME_STATUS_LABELS) as GameStatus[];
@@ -128,6 +129,7 @@ export function GameForm({ initialGame }: { initialGame?: Game }) {
   const watchedLinks = useWatch({ control, name: "links" }) ?? [];
 
   const title = useWatch({ control, name: "title" });
+  const description = useWatch({ control, name: "description" });
   const hue = useWatch({ control, name: "accentHue" });
   const genres = useWatch({ control, name: "genres" }) ?? [];
   const platforms = useWatch({ control, name: "platforms" }) ?? [];
@@ -213,10 +215,12 @@ export function GameForm({ initialGame }: { initialGame?: Game }) {
               <Field
                 label="Description"
                 htmlFor="game-description"
+                hint="Paste your README if you like: Markdown (# headings, **bold**, - lists, links) is formatted on the page."
                 error={errors.description?.message}
                 required
               >
-                <Textarea id="game-description" rows={4} {...register("description")} />
+                <Textarea id="game-description" rows={6} {...register("description")} />
+                <MarkdownPreview text={description ?? ""} />
               </Field>
             </div>
           </FormSection>

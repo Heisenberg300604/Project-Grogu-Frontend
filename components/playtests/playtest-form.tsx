@@ -53,6 +53,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/layout/page-header";
 import { GameArt } from "@/components/games/game-cover";
+import { MarkdownPreview } from "@/components/ui/markdown-preview";
 
 const TASK_TYPES = Object.keys(TASK_TYPE_LABELS) as TaskType[];
 
@@ -323,6 +324,7 @@ export function PlaytestForm({ initialPlaytest }: { initialPlaytest?: Playtest }
   const focusAreas = useWatch({ control, name: "focusAreas" }) ?? [];
   const platforms = useWatch({ control, name: "platforms" }) ?? [];
   const gameId = useWatch({ control, name: "gameId" });
+  const summary = useWatch({ control, name: "summary" });
 
   if (!user) return null;
 
@@ -548,16 +550,17 @@ export function PlaytestForm({ initialPlaytest }: { initialPlaytest?: Playtest }
               <Field
                 label="Description"
                 htmlFor="pt-summary"
-                hint="What are you testing and who should apply?"
+                hint="What are you testing and who should apply? Markdown is formatted on the page."
                 error={errors.summary?.message}
                 required
               >
                 <Textarea
                   id="pt-summary"
-                  rows={3}
+                  rows={4}
                   aria-invalid={!!errors.summary}
                   {...register("summary")}
                 />
+                <MarkdownPreview text={summary ?? ""} />
               </Field>
 
               <Field

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getPlaytestById, getPlaytests } from "@/data";
 import { PlaytestDetail } from "@/components/playtests/playtest-detail";
+import { markdownToPlainText } from "@/lib/markdown";
 
 export async function generateStaticParams() {
   const playtests = await getPlaytests();
@@ -18,7 +19,7 @@ export async function generateMetadata({
   if (!playtest) return { title: "Playtest" };
   return {
     title: playtest.title,
-    description: playtest.summary,
+    description: markdownToPlainText(playtest.summary, 160),
   };
 }
 
