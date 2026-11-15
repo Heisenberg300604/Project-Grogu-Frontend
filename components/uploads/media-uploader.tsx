@@ -19,10 +19,13 @@ export function MediaUploader({
   value,
   onChange,
   max = MAX_MEDIA,
+  kind = "review-media",
 }: {
   value: FeedbackMedia[];
   onChange: (next: FeedbackMedia[]) => void;
   max?: number;
+  /** Which upload policy applies: review attachments (default) or bug screenshots. */
+  kind?: Extract<uploadsService.UploadKind, "review-media" | "bug-media">;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -43,7 +46,7 @@ export function MediaUploader({
     const added: FeedbackMedia[] = [];
     for (const file of accepted) {
       try {
-        const uploaded = await uploadsService.uploadFile("review-media", file);
+        const uploaded = await uploadsService.uploadFile(kind, file);
         added.push({
           url: uploaded.url,
           kind: uploaded.kind,
@@ -69,7 +72,7 @@ export function MediaUploader({
         ref={inputRef}
         type="file"
         multiple
-        accept={uploadsService.UPLOAD_RULES["review-media"].accept}
+        accept={uploadsService.UPLOAD_RULES[kind].accept}
         className="sr-only"
         tabIndex={-1}
         aria-hidden
@@ -138,7 +141,7 @@ export function MediaUploader({
           {value.length ? "Add more" : "Attach files"}
         </Button>
         <p className="text-xs text-subtle-foreground">
-          {value.length}/{max} · {uploadsService.UPLOAD_RULES["review-media"].hint}
+          {value.length}/{max} · {uploadsService.UPLOAD_RULES[kind].hint}
         </p>
       </div>
 

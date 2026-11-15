@@ -12,6 +12,7 @@ import type {
   DeveloperProfile,
   Feedback,
   Game,
+  GameActivity,
   GameKey,
   LedgerEntry,
   Notification,
@@ -57,6 +58,8 @@ export interface BootstrapSnapshot {
   reputationRules: ReputationRule[];
   /** Public: the level thresholds. */
   reputationLevels: ReputationLevel[];
+  /** Bug counts per game, for the signed-in studio. Empty for everyone else. */
+  gameActivity: GameActivity[];
 }
 
 export interface PlatformStats {
@@ -84,7 +87,36 @@ export const EMPTY_SNAPSHOT: BootstrapSnapshot = {
   reputationEvents: [],
   reputationRules: [],
   reputationLevels: [],
+  gameActivity: [],
 };
+
+/**
+ * Fills fields newer APIs add, so the UI doesn't crash against a backend that
+ * hasn't run the latest migrations yet (e.g. the deployed API lagging a
+ * frontend release). Without a slug there is no public page to link to; the
+ * UI hides those links.
+ */
+export function normalizeGame(game: Game): Game {
+  return {
+    ...game,
+    slug: game.slug ?? "",
+    links: game.links ?? [],
+    rating: game.rating ?? { average: 0, count: 0 },
+  };
+}
+
+export function normalizePlaytest(playtest: Playtest): Playtest {
+  return { ...playtest, cashFunded: playtest.cashFunded ?? false };
+}
+
+function normalizeSnapshot(snapshot: BootstrapSnapshot): BootstrapSnapshot {
+  return {
+    ...snapshot,
+    games: (snapshot.games ?? []).map(normalizeGame),
+    playtests: (snapshot.playtests ?? []).map(normalizePlaytest),
+    gameActivity: snapshot.gameActivity ?? [],
+  };
+}
 
 export async function fetchBootstrap(options?: {
   signal?: AbortSignal;
@@ -92,11 +124,12 @@ export async function fetchBootstrap(options?: {
   revalidate?: number;
 }): Promise<BootstrapSnapshot> {
   try {
-    return await apiFetch<BootstrapSnapshot>("/api/v1/bootstrap", {
+    const snapshot = await apiFetch<BootstrapSnapshot>("/api/v1/bootstrap", {
       signal: options?.signal,
       cache: options?.cache,
       revalidate: options?.revalidate,
     });
+    return normalizeSnapshot(snapshot);
   } catch (error) {
     // A 404 on this endpoint is never a missing record — the route itself is
     // absent, which means the configured API is an older build that predates

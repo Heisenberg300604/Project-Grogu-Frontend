@@ -127,9 +127,45 @@ export interface DeveloperProfile {
 /*  Games                                                                      */
 /* -------------------------------------------------------------------------- */
 
+/** What a public game link points at. */
+export type GameLinkKind =
+  | "web-play"
+  | "website"
+  | "google-play"
+  | "app-store"
+  | "steam"
+  | "itch"
+  | "download"
+  | "other";
+
+/**
+ * A public link on a game's page (play in the browser, a store page, a
+ * download). Not the same as a playtest's private build link, which only
+ * accepted testers see.
+ */
+export interface GameLink {
+  kind: GameLinkKind;
+  /** Always http(s); validated by the server. */
+  url: string;
+  /** Optional short label; the UI falls back to the kind's name. */
+  label: string;
+}
+
+/** Average of every review (signed-in and anonymous) and how many there are. */
+export interface GameRating {
+  /** 0 when there are no reviews; one decimal otherwise. */
+  average: number;
+  count: number;
+}
+
 export interface Game {
   id: ID;
   developerId: ID;
+  /**
+   * URL name for the public page, `/games/{slug}`. Set once from the title and
+   * never changed, so links and badges studios share keep working.
+   */
+  slug: string;
   title: string;
   tagline: string;
   description: string;
@@ -141,6 +177,9 @@ export interface Game {
   /** Accent hue (0–360) used to generate the game's cover art + card treatment. */
   accentHue: number;
   buildVersion: string;
+  /** Optional public links, at most 8. */
+  links: GameLink[];
+  rating: GameRating;
   updatedAt: ISODateString;
 }
 
@@ -183,6 +222,13 @@ export interface Playtest {
   reward: string;
   /** Cash portion of the reward, in whole Indian rupees, when applicable. */
   cashReward?: number;
+  /**
+   * The studio has already paid enough into the reward pool to cover one
+   * `cashReward`. Public, so testers can see the cash is real.
+   */
+  cashFunded: boolean;
+  /** The pool's figures. Only the studio that owns the playtest receives this. */
+  rewardPool?: RewardPool;
   maxTesters: number;
   acceptedTesters: number;
   applicantCount: number;
@@ -345,7 +391,12 @@ export type NotificationType =
   | "game-key-sent"
   | "reputation-earned"
   | "level-up"
-  | "playtest-invite";
+  | "playtest-invite"
+  | "bug-reported"
+  | "bug-status"
+  | "review-received"
+  | "review-reply"
+  | "reward-pool-funded";
 
 export interface Notification {
   id: ID;
@@ -434,6 +485,164 @@ export interface ReputationLevel {
   level: number;
   title: string;
   minReputation: number;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Reward pools and payments                                                  */
+/* -------------------------------------------------------------------------- */
+/*
+ * A studio pays into a playtest's pool through Razorpay; approving a review
+ * with cash takes the amount out of the pool. Whole Indian rupees.
+ */
+
+export interface RewardPool {
+  /** Everything paid in. */
+  funded: number;
+  /** Everything paid to testers. */
+  paidOut: number;
+  /** What approvals can still spend. */
+  balance: number;
+}
+
+export interface RewardPoolEntry {
+  id: ID;
+  playtestId: ID;
+  /** Positive when money comes in, negative when it goes to a tester. */
+  amount: number;
+  kind: "funding" | "review-reward" | "refund" | "adjustment";
+  feedbackId: ID | null;
+  note: string;
+  createdAt: ISODateString;
+}
+
+export interface PaymentOrder {
+  id: ID;
+  playtestId: ID;
+  amount: number;
+  currency: string;
+  status: "created" | "paid" | "failed";
+  razorpayOrderId: string | null;
+  createdAt: ISODateString;
+  paidAt: ISODateString | null;
+}
+
+/** The studio's pool history for one playtest. Fetched on demand. */
+export interface RewardPoolView {
+  playtestId: ID;
+  pool: RewardPool;
+  entries: RewardPoolEntry[];
+  orders: PaymentOrder[];
+}
+
+/** Whether this API can take payments. Public. */
+export interface PaymentsConfig {
+  enabled: boolean;
+  /** Razorpay test keys: no real money moves. */
+  testMode: boolean;
+  keyId: string | null;
+}
+
+/** What Razorpay Checkout needs, returned when an order is created. */
+export interface CheckoutOrder {
+  orderId: ID;
+  razorpayOrderId: string;
+  keyId: string;
+  amount: number;
+  amountPaise: number;
+  currency: string;
+  playtestId: ID;
+  description: string;
+  testMode: boolean;
+}
+
+export interface PaymentCaptureResult {
+  order: PaymentOrder;
+  rewardPool: RewardPool;
+  /** The webhook (or an earlier call) had already recorded it. */
+  alreadyPaid: boolean;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Public game pages: bug reports and reviews                                 */
+/* -------------------------------------------------------------------------- */
+
+export type BugSeverity = "low" | "medium" | "high" | "critical";
+
+export type BugStatus = "new" | "confirmed" | "in-progress" | "fixed" | "wont-fix" | "duplicate";
+
+/**
+ * A bug someone reported from a game's public page. Only the studio sees
+ * reports (a reporter sees their own). Anonymous reports have no reporterId.
+ */
+export interface BugReport {
+  id: ID;
+  gameId: ID;
+  reporterId: ID | null;
+  reporterName: string;
+  anonymous: boolean;
+  title: string;
+  description: string;
+  steps: string;
+  severity: BugSeverity;
+  /** Device / OS / browser, as typed or detected. */
+  platform: string;
+  buildVersion: string;
+  /** "badge" when the reporter came from the link in the game itself. */
+  source: "page" | "badge";
+  media: FeedbackMedia[];
+  status: BugStatus;
+  duplicateOf: ID | null;
+  developerNote: string;
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
+  /** Studio only: how to reach the reporter (their account email, or what an anonymous reporter left). */
+  contactEmail?: string | null;
+  /** Studio only: reputation the reporter earned for this report. */
+  reputationAwarded?: number;
+}
+
+export interface GameReview {
+  id: ID;
+  gameId: ID;
+  userId: ID | null;
+  authorName: string;
+  anonymous: boolean;
+  /** The author submitted feedback in one of this game's playtests. */
+  verified: boolean;
+  /** 1–5. */
+  rating: number;
+  body: string;
+  developerReply: string | null;
+  repliedAt: ISODateString | null;
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
+}
+
+/** Everything `/games/{slug}` shows, as the current viewer may see it. */
+export interface PublicGamePage {
+  game: Game;
+  developer: User;
+  studio: DeveloperProfile | null;
+  /** Count of reviews per star, keyed "1" to "5". */
+  ratingBreakdown: Record<"1" | "2" | "3" | "4" | "5", number>;
+  /** The rating among reviewers who playtested the game. */
+  verifiedRating: GameRating;
+  /** Newest first, at most 50. */
+  reviews: GameReview[];
+  openPlaytests: Playtest[];
+  bugsFixed: number;
+  viewerIsOwner: boolean;
+  viewerReview: GameReview | null;
+  viewerBugReports: BugReport[];
+}
+
+/** Per-game counts for the studio's games list (bootstrap, studio only). */
+export interface GameActivity {
+  gameId: ID;
+  newBugs: number;
+  /** New, confirmed or in progress. */
+  openBugs: number;
+  totalBugs: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -585,6 +794,8 @@ export interface NewGameInput {
   accentHue: number;
   /** Uploaded poster. `null` removes it; leaving it out keeps the current one. */
   coverImageUrl?: string | null;
+  /** Public links. Leaving it out keeps the current ones. */
+  links?: GameLink[];
 }
 
 export type UpdateGameInput = NewGameInput;
@@ -661,4 +872,41 @@ export interface ApplicationInput {
   device: string;
   experienceNote: string;
   agreedToTerms: boolean;
+}
+
+/** A bug report from a game's public page. */
+export interface BugReportInput {
+  title: string;
+  description: string;
+  steps: string;
+  severity: BugSeverity;
+  platform: string;
+  buildVersion: string;
+  source: "page" | "badge";
+  /** Signed-in reporters only. */
+  media?: FeedbackMedia[];
+  /** Anonymous reporters only; both optional. */
+  reporterName?: string;
+  contactEmail?: string;
+  /** Cloudflare Turnstile token, when the server asks for one. */
+  captchaToken?: string;
+  /** Honeypot. Always empty from a real browser. */
+  website?: string;
+}
+
+export interface GameReviewInput {
+  rating: number;
+  body: string;
+  /** Anonymous reviewers only. */
+  authorName?: string;
+  captchaToken?: string;
+  website?: string;
+}
+
+/** A studio's change to one bug report. Partial. */
+export interface BugReportUpdate {
+  status?: BugStatus;
+  developerNote?: string;
+  /** With status "duplicate": the original report. */
+  duplicateOf?: ID;
 }

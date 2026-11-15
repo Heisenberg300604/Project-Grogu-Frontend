@@ -4,18 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import { Link2, Plus, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import {
+  GAME_LINK_KINDS,
+  GAME_LINK_META,
   GAME_STATUS_LABELS,
+  MAX_GAME_LINKS,
   GENRE_LABELS,
   GENRE_OPTIONS,
   PLATFORM_LABELS,
   PLATFORM_OPTIONS,
 } from "@/lib/constants";
-import type { Game, GameGenre, GamePlatform, GameStatus } from "@/lib/types";
+import type { Game, GameGenre, GameLinkKind, GamePlatform, GameStatus } from "@/lib/types";
 import { gamesService, ServiceError } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -45,6 +49,20 @@ const schema = z.object({
   status: z.enum(STATUSES),
   buildVersion: z.string().trim().min(1, "e.g. 0.1.0"),
   accentHue: z.number(),
+  // Optional public links. Rows left empty are dropped on save.
+  links: z
+    .array(
+      z.object({
+        kind: z.enum(GAME_LINK_KINDS as [GameLinkKind, ...GameLinkKind[]]),
+        url: z
+          .string()
+          .trim()
+          .max(500, "Keep links under 500 characters.")
+          .refine((v) => v === "" || /^https?:\/\/\S+$/i.test(v), "Use a full http(s) link."),
+        label: z.string().trim().max(40, "Keep the label under 40 characters."),
+      }),
+    )
+    .max(MAX_GAME_LINKS),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -102,8 +120,12 @@ export function GameForm({ initialGame }: { initialGame?: Game }) {
       status: initialGame?.status ?? "in-development",
       buildVersion: initialGame?.buildVersion ?? "0.1.0",
       accentHue: initialGame?.accentHue ?? 190,
+      links: initialGame?.links ?? [],
     },
   });
+
+  const links = useFieldArray({ control, name: "links" });
+  const watchedLinks = useWatch({ control, name: "links" }) ?? [];
 
   const title = useWatch({ control, name: "title" });
   const hue = useWatch({ control, name: "accentHue" });
@@ -133,6 +155,7 @@ export function GameForm({ initialGame }: { initialGame?: Game }) {
         status: values.status,
         buildVersion: values.buildVersion,
         accentHue: values.accentHue,
+        links: values.links.filter((l) => l.url !== ""),
         // null removes an existing poster; the server keeps it when the key is absent.
         coverImageUrl,
       };
@@ -275,6 +298,97 @@ export function GameForm({ initialGame }: { initialGame?: Game }) {
                 </Field>
               </div>
             </div>
+          </FormSection>
+
+          <FormSection
+            title="Where to play (optional)"
+            description="Public links shown on your game's page: a browser build, store pages, or a download such as an APK. Playtest builds stay private: set those on the playtest."
+          >
+            {links.fields.length === 0 && (
+              <p className="rounded-lg border-2 border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+                No links yet. Players will still find your game&apos;s page, reviews and bug form.
+              </p>
+            )}
+            <ul className="space-y-3">
+              {links.fields.map((row, index) => {
+                const rowErrors = errors.links?.[index];
+                return (
+                  <li
+                    key={row.id}
+                    className="grid gap-3 rounded-lg border-2 border-line bg-surface p-3 sm:grid-cols-[11rem_1fr_auto] sm:items-start"
+                  >
+                    <Controller
+                      control={control}
+                      name={`links.${index}.kind`}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger aria-label={`Link ${index + 1} type`}>
+                            <SelectValue>{GAME_LINK_META[field.value as GameLinkKind].label}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {GAME_LINK_KINDS.map((kind) => (
+                              <SelectItem key={kind} value={kind}>
+                                {GAME_LINK_META[kind].label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <div className="grid min-w-0 gap-2">
+                      <Input
+                        aria-label={`Link ${index + 1} URL`}
+                        type="url"
+                        inputMode="url"
+                        placeholder={GAME_LINK_META[watchedLinks[index]?.kind ?? "other"].placeholder}
+                        aria-invalid={!!rowErrors?.url}
+                        {...register(`links.${index}.url`)}
+                      />
+                      <Input
+                        aria-label={`Link ${index + 1} label (optional)`}
+                        placeholder="Label (optional), e.g. Android beta"
+                        aria-invalid={!!rowErrors?.label}
+                        {...register(`links.${index}.label`)}
+                      />
+                      {(rowErrors?.url || rowErrors?.label) && (
+                        <p className="text-xs font-semibold text-destructive" role="alert">
+                          {rowErrors?.url?.message ?? rowErrors?.label?.message}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove link ${index + 1}`}
+                      onClick={() => links.remove(index)}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={links.fields.length >= MAX_GAME_LINKS}
+              onClick={() =>
+                links.append({
+                  kind: platforms.includes("web") && !watchedLinks.some((l) => l.kind === "web-play")
+                    ? "web-play"
+                    : platforms.includes("mobile") && !watchedLinks.some((l) => l.kind === "google-play")
+                      ? "google-play"
+                      : "website",
+                  url: "",
+                  label: "",
+                })
+              }
+            >
+              {links.fields.length === 0 ? <Link2 aria-hidden /> : <Plus aria-hidden />}
+              {links.fields.length >= MAX_GAME_LINKS ? `Up to ${MAX_GAME_LINKS} links` : "Add a link"}
+            </Button>
           </FormSection>
 
           {formError && (

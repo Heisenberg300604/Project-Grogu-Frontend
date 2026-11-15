@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 
 import { GameForm } from "@/components/games/game-form";
 import { GameKeysPanel } from "@/components/games/game-keys-panel";
+import { ShareGamePanel } from "@/components/games/share-game-panel";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { useGame } from "@/lib/hooks/use-grogu";
@@ -39,7 +40,8 @@ export default function EditGamePage() {
     <div className="space-y-8">
       <GameForm initialGame={game} />
       {/* Lines up with the form's main column, beside its 19rem preview rail. */}
-      <div className="lg:mr-[21.5rem]">
+      <div className="space-y-8 lg:mr-[21.5rem]">
+        {game.slug && <ShareGamePanel game={game} />}
         <GameKeysPanel game={game} />
       </div>
     </div>

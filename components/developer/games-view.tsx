@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Gamepad2, Pencil, Plus } from "lucide-react";
+import { Bug, ExternalLink, Gamepad2, Pencil, Plus, Star } from "lucide-react";
 
 import { GENRE_LABELS, PLATFORM_LABELS } from "@/lib/constants";
 import type { Game } from "@/lib/types";
 import {
   useDeveloperGames,
   useDeveloperPlaytests,
+  useGameActivity,
 } from "@/lib/hooks/use-grogu";
 import { useGroguStore } from "@/lib/store/grogu-store";
 import { useSession } from "@/lib/hooks/use-session";
@@ -80,6 +81,9 @@ function GameManagementCard({
           </div>
         </dl>
 
+        {/* No slug means the API predates public game pages (migration 013). */}
+        {game.slug && <GamePublicLinks game={game} />}
+
         <div className="mt-auto flex gap-2">
           <Button asChild size="sm" variant="secondary" className="flex-1">
             <Link href={`/developer/playtests/new?game=${game.id}`}>
@@ -104,6 +108,36 @@ function GameManagementCard({
         </div>
       </div>
     </article>
+  );
+}
+
+/** Bugs, reviews and the public page: what players send in from outside a playtest. */
+function GamePublicLinks({ game }: { game: Game }) {
+  const activity = useGameActivity(game.id);
+  const newBugs = activity?.newBugs ?? 0;
+  const pill =
+    "inline-flex items-center gap-1.5 rounded-full border-2 border-line px-2.5 py-1 text-xs font-bold transition-colors duration-[120ms] hover:bg-elevated";
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link href={`/developer/games/${game.id}/bugs`} className={pill}>
+        <Bug className="size-3.5" aria-hidden />
+        Bugs
+        {newBugs > 0 ? (
+          <span className="rounded-full bg-coral px-1.5 text-ink">{newBugs} new</span>
+        ) : (
+          <span className="text-muted-foreground">{activity?.openBugs ?? 0} open</span>
+        )}
+      </Link>
+      <Link href={`/developer/games/${game.id}/reviews`} className={pill}>
+        <Star className="size-3.5" aria-hidden />
+        {game.rating.count > 0 ? `${game.rating.average.toFixed(1)} (${game.rating.count})` : "Reviews"}
+      </Link>
+      <Link href={`/games/${game.slug}`} className={pill}>
+        <ExternalLink className="size-3.5" aria-hidden />
+        Public page
+      </Link>
+    </div>
   );
 }
 

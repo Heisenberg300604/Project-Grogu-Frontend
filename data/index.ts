@@ -19,6 +19,7 @@ import type {
   Playtest,
   PlaytestAnalytics,
   PlaytestWithRelations,
+  PublicGamePage,
   User,
 } from "@/lib/types";
 import {
@@ -35,6 +36,8 @@ import {
   EMPTY_SNAPSHOT,
   fetchBootstrap,
 } from "@/lib/services/bootstrap";
+import { ServiceError } from "@/lib/services/http";
+import { getPublicGame as fetchPublicGame } from "@/lib/services/public-games";
 
 /**
  * The anonymous snapshot, cached on the server for a minute.
@@ -237,4 +240,26 @@ export async function getPlaytestAnalytics(
 // zero submissions on the public pages.
 export async function getPlatformStats() {
   return (await snapshot()).stats;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Public game pages                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * `/games/{slug}` as an anonymous visitor sees it, for the first paint and the
+ * page metadata. `null` when the slug is unknown; `undefined` when the API
+ * could not be reached, so the client can still try once it hydrates.
+ */
+export async function getPublicGamePage(slug: string): Promise<PublicGamePage | null | undefined> {
+  try {
+    return await fetchPublicGame(slug, { auth: false, cache: "force-cache", revalidate: 30 });
+  } catch (error) {
+    if (error instanceof ServiceError && error.code === "not-found") return null;
+    console.error(
+      "[grogu] public game page unavailable:",
+      error instanceof Error ? error.message : error,
+    );
+    return undefined;
+  }
 }

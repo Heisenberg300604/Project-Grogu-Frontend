@@ -10,7 +10,7 @@ import type { FeedbackMedia } from "@/lib/types";
 
 import { apiFetch, ServiceError } from "./http";
 
-export type UploadKind = "poster" | "review-media" | "avatar";
+export type UploadKind = "poster" | "review-media" | "avatar" | "bug-media";
 
 const MB = 1024 * 1024;
 
@@ -38,6 +38,12 @@ export const UPLOAD_RULES: Record<
     videoLimit: 0,
     accept: IMAGE_TYPES.join(","),
     hint: "PNG, JPEG or WebP, up to 2 MB",
+  },
+  "bug-media": {
+    imageLimit: 10 * MB,
+    videoLimit: 0,
+    accept: IMAGE_TYPES.join(","),
+    hint: "PNG, JPEG or WebP, up to 10 MB",
   },
 };
 

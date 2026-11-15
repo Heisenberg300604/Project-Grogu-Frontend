@@ -32,6 +32,7 @@ export function makePlaytest(overrides: Partial<Playtest> = {}): Playtest {
     },
     tasks: [],
     reward: "",
+    cashFunded: false,
     maxTesters: 10,
     acceptedTesters: 0,
     applicantCount: 0,
@@ -49,6 +50,7 @@ export function makeGame(overrides: Partial<Game> = {}): Game {
   return {
     id: "1",
     developerId: "1",
+    slug: "lanternfall",
     title: "Lanternfall",
     tagline: "",
     description: "",
@@ -57,6 +59,8 @@ export function makeGame(overrides: Partial<Game> = {}): Game {
     status: "beta",
     accentHue: 34,
     buildVersion: "0.1.0",
+    links: [],
+    rating: { average: 0, count: 0 },
     updatedAt: NOW,
     ...overrides,
   };

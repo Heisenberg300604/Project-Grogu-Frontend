@@ -11,6 +11,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   Sparkles,
 } from "lucide-react";
 import { z } from "zod";
@@ -32,12 +34,15 @@ import type {
   GamePlatform,
 } from "@/lib/types";
 import { signup } from "@/lib/mock-auth";
+import { MIN_ACCEPTED_SCORE, scorePassword } from "@/lib/password-strength";
 import { ServiceError } from "@/lib/services";
 import { homePathForRole } from "@/lib/hooks/use-session";
 import { AuthCard } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { DetectLocationButton } from "@/components/ui/detect-location-button";
+import { PasswordStrengthMeter } from "@/components/auth/password-strength-meter";
 import {
   Select,
   SelectContent,
@@ -57,7 +62,7 @@ const schema = z
     role: z.enum(["tester", "developer"]),
     name: z.string().trim().min(2, "Enter your full name."),
     email: z.string().trim().email("Enter a valid email address."),
-    password: z.string().min(6, "Password must be at least 6 characters."),
+    password: z.string().min(8, "Use at least 8 characters."),
     location: z.string().trim().min(2, "Where are you located?"),
     experienceLevel: z.enum(EXPERIENCE_OPTIONS as [string, ...string[]]).optional(),
     preferredGenres: z.array(z.string()),
@@ -68,6 +73,16 @@ const schema = z
     website: z.string().trim().optional(),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.password.length >= 8 &&
+      scorePassword(value.password, [value.name, value.email]).score < MIN_ACCEPTED_SCORE
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["password"],
+        message: "Choose a stronger password — see the tips below.",
+      });
+    }
     if (value.role === "tester") {
       if (!value.experienceLevel) {
         ctx.addIssue({
@@ -166,6 +181,9 @@ export function SignupForm() {
   const name = useWatch({ control, name: "name" });
   const email = useWatch({ control, name: "email" });
   const location = useWatch({ control, name: "location" });
+  const password = useWatch({ control, name: "password" }) ?? "";
+  const [showPassword, setShowPassword] = useState(false);
+  const strength = scorePassword(password, [name, email]);
   const genres = useWatch({ control, name: "preferredGenres" }) ?? [];
   const platforms = useWatch({ control, name: "platforms" }) ?? [];
   const experienceLevel = useWatch({ control, name: "experienceLevel" });
@@ -348,8 +366,14 @@ export function SignupForm() {
                   <Field label="Location" htmlFor="su-location" error={errors.location?.message}>
                     <Input
                       id="su-location"
-                      placeholder="Seattle, USA"
+                      placeholder="Ghaziabad, India"
+                      autoComplete="address-level2"
                       {...register("location")}
+                    />
+                    <DetectLocationButton
+                      onDetected={(place) =>
+                        setValue("location", place, { shouldValidate: true, shouldDirty: true })
+                      }
                     />
                   </Field>
                   <Field label="Email Address" htmlFor="su-email" error={errors.email?.message}>
@@ -361,14 +385,35 @@ export function SignupForm() {
                       {...register("email")}
                     />
                   </Field>
-                  <Field label="Password" htmlFor="su-password" error={errors.password?.message}>
-                    <Input
-                      id="su-password"
-                      type="password"
-                      placeholder="••••••••"
-                      autoComplete="new-password"
-                      {...register("password")}
-                    />
+                  <Field
+                    label="Password"
+                    htmlFor="su-password"
+                    error={errors.password?.message}
+                    className="sm:col-span-2"
+                  >
+                    <div className="relative">
+                      <Input
+                        id="su-password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        autoComplete="new-password"
+                        aria-describedby="su-password-strength"
+                        className="pr-11"
+                        {...register("password")}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                      >
+                        {showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                      </Button>
+                    </div>
+                    <PasswordStrengthMeter id="su-password-strength" strength={strength} />
                   </Field>
                 </div>
 

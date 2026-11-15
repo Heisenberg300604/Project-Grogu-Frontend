@@ -19,8 +19,11 @@ import {
 
 import type {
   ApplicationStatus,
+  BugSeverity,
+  BugStatus,
   ExperienceLevel,
   GameGenre,
+  GameLinkKind,
   GamePlatform,
   GameStatus,
   InsightSentiment,
@@ -240,6 +243,11 @@ export const NOTIFICATION_META: Record<
   "reputation-earned": { tone: "info" },
   "level-up": { tone: "primary" },
   "playtest-invite": { tone: "info" },
+  "bug-reported": { tone: "warning" },
+  "bug-status": { tone: "info" },
+  "review-received": { tone: "primary" },
+  "review-reply": { tone: "info" },
+  "reward-pool-funded": { tone: "success" },
 };
 
 /** How the overall mood of a playtest's feedback is labelled in its summary. */
@@ -272,3 +280,43 @@ export const RATING_DIMENSIONS = [
   { key: "performance", label: "Performance", hint: "Frame rate, load times, stability" },
   { key: "polish", label: "Polish", hint: "Overall finish and presentation" },
 ] as const;
+
+/* -------------------------------------------------------------------------- */
+/*  Public game pages                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** Public link kinds, in the order the game form offers them. */
+export const GAME_LINK_META: Record<GameLinkKind, { label: string; placeholder: string }> = {
+  "web-play": { label: "Play in browser", placeholder: "https://yourgame.itch.io/play" },
+  website: { label: "Website", placeholder: "https://yourgame.com" },
+  "google-play": { label: "Google Play", placeholder: "https://play.google.com/store/apps/details?id=…" },
+  "app-store": { label: "App Store", placeholder: "https://apps.apple.com/app/…" },
+  steam: { label: "Steam", placeholder: "https://store.steampowered.com/app/…" },
+  itch: { label: "itch.io", placeholder: "https://you.itch.io/yourgame" },
+  download: { label: "Download (APK / build)", placeholder: "https://drive.google.com/…" },
+  other: { label: "Other", placeholder: "https://…" },
+};
+
+export const GAME_LINK_KINDS = Object.keys(GAME_LINK_META) as GameLinkKind[];
+
+/** Matches the server's cap (grogu_game_links). */
+export const MAX_GAME_LINKS = 8;
+
+export const BUG_SEVERITY_META: Record<BugSeverity, { label: string; tone: BadgeTone; hint: string }> = {
+  low: { label: "Low", tone: "muted", hint: "Cosmetic, a typo, or a minor annoyance" },
+  medium: { label: "Medium", tone: "info", hint: "Something doesn't work, but you can keep playing" },
+  high: { label: "High", tone: "warning", hint: "Blocks progress or breaks a main feature" },
+  critical: { label: "Critical", tone: "destructive", hint: "Crash, data loss, or the game won't start" },
+};
+
+export const BUG_STATUS_META: Record<BugStatus, { label: string; tone: BadgeTone; description: string }> = {
+  new: { label: "New", tone: "warning", description: "Not looked at yet" },
+  confirmed: { label: "Confirmed", tone: "info", description: "The studio reproduced it" },
+  "in-progress": { label: "In progress", tone: "primary", description: "Being fixed" },
+  fixed: { label: "Fixed", tone: "success", description: "Fixed in a build" },
+  "wont-fix": { label: "Won't fix", tone: "muted", description: "Working as intended, or not planned" },
+  duplicate: { label: "Duplicate", tone: "muted", description: "Already reported" },
+};
+
+/** Statuses that count as the studio accepting the report (and award reputation once). */
+export const BUG_CONFIRMED_STATUSES: BugStatus[] = ["confirmed", "in-progress", "fixed"];

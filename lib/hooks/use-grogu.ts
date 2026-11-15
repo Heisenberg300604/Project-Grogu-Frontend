@@ -13,6 +13,7 @@ import type {
   DeveloperProfile,
   Feedback,
   Game,
+  GameActivity,
   GameKey,
   LedgerEntry,
   Notification,
@@ -406,6 +407,12 @@ export function usePlaytestSummary(playtestId: string, maxTesters: number): Play
 export function useGameKeys(gameId: string | undefined): GameKey[] {
   const keys = useGroguStore((s) => s.gameKeys);
   return useMemo(() => keys.filter((k) => k.gameId === gameId), [keys, gameId]);
+}
+
+/** Bug counts for one of the studio's games (bootstrap, studio only). */
+export function useGameActivity(gameId: string | undefined): GameActivity | undefined {
+  const activity = useGroguStore((s) => s.gameActivity);
+  return useMemo(() => activity.find((a) => a.gameId === gameId), [activity, gameId]);
 }
 
 /** Unused keys per game id, for the studio's review dialog and game list. */

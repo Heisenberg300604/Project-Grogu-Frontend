@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="44" viewBox="0 0 214 44" role="img" aria-label="Report a bug on Grogu">
+  <title>Report a bug on Grogu</title>
+  <rect x="4" y="4" width="208" height="38" rx="9" fill="#17142b"/>
+  <rect x="1.5" y="1.5" width="208" height="38" rx="9" fill="#ffc933" stroke="#17142b" stroke-width="3"/>
+  <rect x="1.5" y="1.5" width="46" height="38" rx="9" fill="#5b3ff0" stroke="#17142b" stroke-width="3"/>
+  <g transform="translate(13 9)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 6.5a3.5 3.5 0 0 1 7 0"/>
+    <rect x="6" y="6.5" width="11" height="13" rx="5.5" fill="#ff5a7a"/>
+    <path d="M11.5 9.5v10M6 12H2.5M17 12h3.5M6.5 16.5 3 19M16.5 16.5 20 19M7 8.5 4 6M16 8.5 19 6"/>
+  </g>
+  <text x="128" y="26.5" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="800" fill="#17142b">Report a bug · Grogu</text>
+</svg>

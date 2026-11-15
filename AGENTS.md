@@ -118,9 +118,9 @@ Do not implement these unless explicitly requested:
   models, no tracking of browsing behaviour)
 * Notification *delivery* (email/push — in-app rows exist and are persisted)
 * Admin dashboard
-* Payments. Rewards are in scope as records only: a cash ledger and UPI ID
-  with no payout, and game keys allocated from a studio's inventory with no
-  email delivery (see `implementation-phases.md`, Phases 4 and 5)
+* Payouts. Studios fund a playtest's reward pool with Razorpay (in scope);
+  paying testers out to UPI is not built. Game keys are allocated from a
+  studio's inventory with no email delivery
 * Build hosting — studios link to their own hosting. Image and video uploads
   (game posters, review screenshots and recordings) are in scope; see
   `implementation-phases.md`

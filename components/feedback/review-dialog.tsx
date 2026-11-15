@@ -35,7 +35,7 @@ const FALLBACK_MAX_BONUS = 50;
 
 export type ReviewDecision = "approved" | "rejected";
 
-function schemaFor(maxBonus: number) {
+function schemaFor(maxBonus: number, poolBalance: number) {
   const wholeNumber = (label: string, max: number) =>
     z
       .number({ error: `${label} must be a number.` })
@@ -45,7 +45,12 @@ function schemaFor(maxBonus: number) {
 
   return z.object({
     reputationBonus: wholeNumber("The bonus", maxBonus),
-    cashAmount: wholeNumber("The cash reward", MAX_CASH),
+    cashAmount: wholeNumber("The cash reward", MAX_CASH).refine(
+      (value) => value <= poolBalance,
+      poolBalance > 0
+        ? `The reward pool has ${formatRupees(poolBalance)} left. Add funds or lower the reward.`
+        : "The reward pool is empty. Add funds on the Overview tab, or approve without cash.",
+    ),
     gameKey: z.boolean(),
     note: z.string().trim().max(1000, "Keep the note under 1000 characters."),
   });
@@ -80,6 +85,8 @@ export function ReviewDialog({
   const maxBonus =
     rules.find((r) => r.reason === "review-bonus")?.maxAmount ?? FALLBACK_MAX_BONUS;
   const approving = decision === "approved";
+  // Cash comes out of the playtest's pool; the server re-checks under a lock.
+  const poolBalance = playtest.rewardPool?.balance ?? 0;
 
   const {
     register,
@@ -89,10 +96,10 @@ export function ReviewDialog({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
-    resolver: zodResolver(schemaFor(maxBonus)),
+    resolver: zodResolver(schemaFor(maxBonus, poolBalance)),
     defaultValues: {
       reputationBonus: 0,
-      cashAmount: playtest.cashReward ?? 0,
+      cashAmount: Math.min(playtest.cashReward ?? 0, poolBalance),
       gameKey: false,
       note: "",
     },
@@ -183,11 +190,9 @@ export function ReviewDialog({
                 <Field
                   label="Cash reward (₹)"
                   htmlFor="review-cash"
-                  hint={
-                    playtest.cashReward
-                      ? `Playtest lists ${formatRupees(playtest.cashReward)}`
-                      : "Added to their balance"
-                  }
+                  hint={`Pool: ${formatRupees(poolBalance)} left${
+                    playtest.cashReward ? ` · lists ${formatRupees(playtest.cashReward)}` : ""
+                  }`}
                   error={errors.cashAmount?.message}
                 >
                   <Input

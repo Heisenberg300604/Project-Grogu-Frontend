@@ -28,7 +28,7 @@ export function FeaturedGames({ games }: { games: Game[] }) {
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {games.map((game) => (
-            <GameCard key={game.id} game={game} />
+            <GameCard key={game.id} game={game} href={game.slug ? `/games/${game.slug}` : undefined} />
           ))}
         </div>
       </Container>

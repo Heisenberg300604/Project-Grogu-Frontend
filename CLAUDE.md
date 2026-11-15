@@ -31,16 +31,22 @@ It is a college project that is being built toward a real product. The app is li
 - **Tester directory** (`/testers`): search, experience/platform/genre filters, sorting, pagination.
 - **Tester public profile**: reputation, level, headline numbers, badges, skills. Testing history and feedback stay private.
 - **Studio directory** (`/studios`) and **studio public profile**: details, open playtests, games.
+- **Public game page** (`/games/{slug}`): details, public links (play in browser, stores, download), rating summary, reviews, open playtests, and a **Report a bug** form (`/games/{slug}/report`). Studios link to it from inside their game with a badge (`?src=badge&v=<build>` pre-fills the version). Bug reports and reviews work signed in or anonymously; anonymous posts are rate-limited per network, carry no attachments, and can require Cloudflare Turnstile.
 
 ### Accounts and access
 - Email/password sign-up (choose tester or developer) and login. Sessions use a bearer token that expires.
+- Sign-up can detect the user's city from the browser (only the place name is kept) and checks password strength (8+ characters, not common or personal).
+- **Forgot password**: an emailed one-time link (30 minutes). Resetting signs out every other session.
 - Separate tester and developer areas; each role sees only its own workspace.
 - Playtest ownership and roster access are enforced by the backend, not only by the UI.
 - Demo accounts are available on the login screen once the backend seed is applied.
 
 ### Developer / studio workspace
 - **Dashboard**: studio stats, active playtests with roster and feedback progress, recent feedback.
-- **Games**: create and edit games (title, genre, platform, status, build version, cover image or generated cover, accent colour). Each game holds an inventory of reward keys.
+- **Games**: create and edit games (title, genre, platform, status, build version, cover image or generated cover, accent colour, optional public links). Each game holds an inventory of reward keys, and has a **Share** panel with its public link, report-a-bug link and embeddable badge.
+- **Bug inbox** per game (`/developer/games/{id}/bugs`): reports from the public page, with status (new, confirmed, in progress, fixed, won't fix, duplicate) and a note to the reporter. Confirming a signed-in tester's report awards them reputation once.
+- **Reviews** per game (`/developer/games/{id}/reviews`): public reviews with a public studio reply.
+- **Reward pool** per playtest (Overview tab): the studio pays in with Razorpay; cash rewards on approval are paid out of the pool and can't exceed it.
 - **Playtests**: list by status; a four-step create flow (game and info, requirements and reward, tasks, review). Save as draft or publish. Drafts are editable; published and finished playtests are locked.
 - **Playtest management**, with tabs:
   - *Overview*: details and status control (open, close, and other lifecycle states).
@@ -71,19 +77,19 @@ It is a college project that is being built toward a real product. The app is li
 - Earning rules:
   - Profile: bio (+5), personal details (+5), profile picture (+10).
   - Participation: accepted to a playtest (+2), playtest completed (+10).
-  - Review: approved by a studio (+15), a detailed review (+5), and an optional studio bonus of up to +50.
+  - Review: approved by a studio (+15), a detailed review (+5), an optional studio bonus of up to +50, and a bug report the studio confirms (+10).
 - Reputation is unbounded. Levels are derived from thresholds: Newcomer (0), Rookie (25), Regular (60), Skilled (100), Veteran (160), Expert (250), Elite (400), Legend (600).
 
 ### Rewards on approval
 When a studio approves a review, the tester can receive any combination of:
 - **Reputation**: +15, plus an optional studio bonus of up to 50.
 - **A game key**: taken from the game's key inventory. The tester is told to check their email; the studio sees which key went to which review.
-- **Cash**: recorded as an entry in the tester's balance ledger. No payment provider is connected, so payout is handled outside the app.
+- **Cash**: paid out of the playtest's reward pool (funded through Razorpay) into the tester's balance ledger. Payout to the tester's UPI is still handled outside the app.
 
 Approval is final and happens once per review. If no key is left, nothing is written.
 
 ## Current limitations
-- No payment, email, push, or realtime service is connected. Notifications are in-app only.
+- Payments cover studios funding reward pools (Razorpay). Payouts to testers are manual. Email is used only for password reset (Resend). No push or realtime; notifications are in-app.
 - AI covers the per-playtest feedback summary and the ranking of match lists. It needs a Gemini API key on the server. Without one, studios see an automatic summary, and match lists keep their rule-based order.
 - No messaging between testers and developers.
 - No admin dashboard.

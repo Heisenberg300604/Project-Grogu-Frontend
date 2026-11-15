@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccessEditor } from "@/components/playtests/access-editor";
+import { RewardPoolPanel } from "@/components/developer/reward-pool-panel";
 import { useToast } from "@/components/ui/toast";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
 import { StatCard, StatCardGrid } from "@/components/dashboard/stat-card";
@@ -347,6 +348,8 @@ export function ManagePlaytest({ playtestId }: { playtestId: string }) {
               who fit this playtest, and invite them.
             </p>
           )}
+
+          {playtest.status !== "draft" && <RewardPoolPanel playtest={playtest} />}
 
           <Panel title="Game access">
             <AccessEditor key={playtest.id} playtest={playtest} />

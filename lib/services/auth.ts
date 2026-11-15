@@ -18,7 +18,7 @@ import type {
 } from "@/lib/types";
 import { useGroguStore } from "@/lib/store/grogu-store";
 
-import { apiFetch, setAuthToken } from "./http";
+import { apiFetch, ServiceError, setAuthToken } from "./http";
 
 /**
  * Demo accounts shown as one-click buttons on the login form. They are seeded
@@ -69,6 +69,56 @@ export async function login(input: LoginInput): Promise<Session> {
   });
 
   return establishSession(response);
+}
+
+/**
+ * Asks for a reset link. The server answers the same way whether or not the
+ * email has an account, so the UI shows its message as-is.
+ */
+export async function requestPasswordReset(email: string): Promise<string> {
+  try {
+    const { message } = await apiFetch<{ message: string }>("/api/v1/auth/forgot-password", {
+      method: "POST",
+      auth: false,
+      body: { email: email.trim() },
+    });
+    return message;
+  } catch (error) {
+    throw resetUnavailable(error);
+  }
+}
+
+/**
+ * This endpoint never answers 404 for an unknown email (it answers the same
+ * either way), so a 404 means the API predates password reset. Say that,
+ * rather than "not found", which reads as "no such account".
+ */
+function resetUnavailable(error: unknown): unknown {
+  if (error instanceof ServiceError && error.status === 404) {
+    return new ServiceError(
+      "Password reset isn't available on this server yet. The API needs the latest backend deployed.",
+      "server-error",
+      404,
+    );
+  }
+  return error;
+}
+
+/**
+ * Sets a new password with the token from the emailed link. Every existing
+ * session (on any device) is signed out; the user then logs in again.
+ */
+export async function resetPassword(token: string, password: string): Promise<string> {
+  try {
+    const { message } = await apiFetch<{ message: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      auth: false,
+      body: { token, password },
+    });
+    return message;
+  } catch (error) {
+    throw resetUnavailable(error);
+  }
 }
 
 export async function loginAsDemo(role: UserRole): Promise<Session> {

@@ -27,6 +27,7 @@ import type {
   DeveloperProfile,
   Feedback,
   Game,
+  GameActivity,
   GameKey,
   LedgerEntry,
   Notification,
@@ -66,6 +67,7 @@ export interface Collections {
   reputationEvents: ReputationEvent[];
   reputationRules: ReputationRule[];
   reputationLevels: ReputationLevel[];
+  gameActivity: GameActivity[];
   /**
    * Feedback summaries, keyed by playtest id. Not in the bootstrap: each one is
    * fetched when a studio opens that playtest's analytics, so a snapshot refresh
@@ -121,6 +123,7 @@ function emptyCollections(): Collections {
     reputationEvents: [],
     reputationRules: [],
     reputationLevels: [],
+    gameActivity: [],
     insights: [],
     testerSuggestions: [],
     playtestRecommendations: [],
@@ -159,6 +162,7 @@ export const useGroguStore = create<GroguState>()(
           reputationEvents: snapshot.reputationEvents ?? [],
           reputationRules: snapshot.reputationRules ?? [],
           reputationLevels: snapshot.reputationLevels ?? [],
+          gameActivity: snapshot.gameActivity ?? [],
           wallet: snapshot.wallet ?? null,
           // The server is authoritative about who the caller is: if the token
           // has expired it returns no session, and the stale one is dropped.

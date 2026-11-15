@@ -3,13 +3,16 @@
 import type { Game, NewGameInput, UpdateGameInput } from "@/lib/types";
 import { useGroguStore } from "@/lib/store/grogu-store";
 
+import { normalizeGame } from "./bootstrap";
 import { apiFetch } from "./http";
 
 export async function createGame(input: NewGameInput): Promise<Game> {
-  const game = await apiFetch<Game>("/api/v1/games", {
-    method: "POST",
-    body: input,
-  });
+  const game = normalizeGame(
+    await apiFetch<Game>("/api/v1/games", {
+      method: "POST",
+      body: input,
+    }),
+  );
 
   // Show the new row immediately, then re-read so server-derived values
   // (the developer's `gamesPublished` count, for one) stay correct.
@@ -23,10 +26,12 @@ export async function updateGame(
   gameId: string,
   input: UpdateGameInput,
 ): Promise<Game> {
-  const game = await apiFetch<Game>(`/api/v1/games/${gameId}`, {
-    method: "PATCH",
-    body: input,
-  });
+  const game = normalizeGame(
+    await apiFetch<Game>(`/api/v1/games/${gameId}`, {
+      method: "PATCH",
+      body: input,
+    }),
+  );
 
   useGroguStore.getState().applyEntity("games", game);
   void useGroguStore.getState().refresh();

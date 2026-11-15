@@ -146,6 +146,14 @@ export function LoginForm({ next }: { next?: string }) {
               {...register("password")}
             />
           </Field>
+          <p className="-mt-2 text-right text-xs">
+            <Link
+              href="/forgot-password"
+              className="font-semibold text-secondary underline-offset-2 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </p>
 
           {formError && (
             <p

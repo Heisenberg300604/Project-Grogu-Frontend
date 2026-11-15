@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CalendarClock, Clock, Compass, Gift, Target, Users } from "lucide-react";
 
-import { formatDate, formatDeadline } from "@/lib/utils";
+import { formatDate, formatDeadline, formatRupees } from "@/lib/utils";
 import { playtestCapacity } from "@/lib/domain";
 import { FOCUS_LABELS, GENRE_LABELS, PLATFORM_LABELS } from "@/lib/constants";
 import type { PlaytestWithRelations } from "@/lib/types";
@@ -108,7 +108,13 @@ export function PlaytestDetail({
               Discover
             </Link>
             <span className="mx-1.5 text-subtle-foreground">/</span>
-            <span className="text-foreground">{playtest.game.title}</span>
+            {playtest.game.slug ? (
+              <Link href={`/games/${playtest.game.slug}`} className="text-foreground transition-colors hover:text-secondary">
+                {playtest.game.title}
+              </Link>
+            ) : (
+              <span className="text-foreground">{playtest.game.title}</span>
+            )}
           </nav>
 
           <div className="mt-10 max-w-3xl space-y-4">
@@ -143,7 +149,17 @@ export function PlaytestDetail({
       {/* ---- Key facts ---------------------------------------------------- */}
       <Container className="-mt-px py-8">
         <MetaStatGrid>
-          <MetaStat label="Reward" value={playtest.reward} />
+          <MetaStat
+            label="Reward"
+            value={playtest.reward}
+            hint={
+              playtest.cashReward
+                ? playtest.cashFunded
+                  ? `✓ ${formatRupees(playtest.cashReward)} cash funded by the studio`
+                  : `${formatRupees(playtest.cashReward)} cash, not yet funded`
+                : undefined
+            }
+          />
           <MetaStat
             label="Time commitment"
             value={`~${playtest.requirements.estimatedHours}h`}

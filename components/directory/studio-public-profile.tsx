@@ -154,7 +154,7 @@ export function StudioPublicProfile({
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {games.map((game) => (
-              <GameCard key={game.id} game={game} />
+              <GameCard key={game.id} game={game} href={game.slug ? `/games/${game.slug}` : undefined} />
             ))}
           </div>
         )}

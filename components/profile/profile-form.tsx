@@ -32,6 +32,7 @@ import { profileService, ServiceError } from "@/lib/services";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { DetectLocationButton } from "@/components/ui/detect-location-button";
 import {
   Select,
   SelectContent,
@@ -340,6 +341,11 @@ export function TesterProfileForm({
                 error={errors.location?.message}
               >
                 <Input id="p-location" placeholder="Bengaluru, IN" {...register("location")} />
+                <DetectLocationButton
+                  onDetected={(place) =>
+                    setValue("location", place, { shouldValidate: true, shouldDirty: true })
+                  }
+                />
               </Field>
               <Field
                 label="Bio"
@@ -507,6 +513,7 @@ export function DeveloperProfileForm({
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<DeveloperValues>({
     resolver: zodResolver(developerSchema),
@@ -633,6 +640,11 @@ export function DeveloperProfileForm({
               </Field>
               <Field label="Location" htmlFor="p-location" error={errors.location?.message}>
                 <Input id="p-location" placeholder="Lisbon, PT" {...register("location")} />
+                <DetectLocationButton
+                  onDetected={(place) =>
+                    setValue("location", place, { shouldValidate: true, shouldDirty: true })
+                  }
+                />
               </Field>
               <Field
                 label="Bio"
