@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import { formatDate, formatDeadline } from "@/lib/utils";
-import { computeAnalytics, PLAYTEST_STATUS_TRANSITIONS } from "@/lib/domain";
+import { computeAnalytics, playtestStatusOptions } from "@/lib/domain";
 import { FOCUS_LABELS, PLAYTEST_STATUS_META } from "@/lib/constants";
 import type { PlaytestStatus } from "@/lib/types";
 import {
@@ -174,10 +174,7 @@ export function ManagePlaytest({ playtestId }: { playtestId: string }) {
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {[
-                  playtest.status,
-                  ...PLAYTEST_STATUS_TRANSITIONS[playtest.status],
-                ].map((status) => (
+                {[playtest.status, ...playtestStatusOptions(playtest)].map((status) => (
                   <SelectItem key={status} value={status}>
                     {PLAYTEST_STATUS_META[status].label}
                   </SelectItem>

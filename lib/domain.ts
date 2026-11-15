@@ -47,11 +47,42 @@ export const PLAYTEST_STATUS_TRANSITIONS: Record<
   archived: [],
 };
 
+/**
+ * Moves back, to undo a status picked by mistake. Returning to "recruiting"
+ * reopens applications, so it also needs the closing date to be in the future
+ * (see `canTransitionPlaytestStatus`). Mirrors grogu_playtest_set_status.
+ */
+export const PLAYTEST_STATUS_REOPEN: Record<PlaytestStatus, readonly PlaytestStatus[]> = {
+  draft: [],
+  recruiting: [],
+  "in-progress": ["recruiting"],
+  review: ["recruiting", "in-progress"],
+  completed: ["recruiting", "in-progress"],
+  closed: ["recruiting", "in-progress"],
+  archived: [],
+};
+
 export function canTransitionPlaytestStatus(
   from: PlaytestStatus,
   to: PlaytestStatus,
+  /** The playtest's closing date; needed to reopen applications. */
+  closesAt?: string | null,
+  now: Date = new Date(),
 ): boolean {
-  return PLAYTEST_STATUS_TRANSITIONS[from].includes(to);
+  if (PLAYTEST_STATUS_TRANSITIONS[from].includes(to)) return true;
+  if (!PLAYTEST_STATUS_REOPEN[from].includes(to)) return false;
+  if (to !== "recruiting") return true;
+  return !closesAt || new Date(closesAt).getTime() > now.getTime();
+}
+
+/** Statuses the studio can pick next for this playtest, forward moves first. */
+export function playtestStatusOptions(
+  playtest: Pick<Playtest, "status" | "closesAt">,
+  now: Date = new Date(),
+): PlaytestStatus[] {
+  return [...PLAYTEST_STATUS_TRANSITIONS[playtest.status], ...PLAYTEST_STATUS_REOPEN[playtest.status]].filter(
+    (to) => canTransitionPlaytestStatus(playtest.status, to, playtest.closesAt, now),
+  );
 }
 
 export function experienceRank(level: ExperienceLevel) {

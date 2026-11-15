@@ -4,6 +4,7 @@ import {
   PLAYTEST_STATUS_TRANSITIONS,
   averageRatings,
   canTransitionPlaytestStatus,
+  playtestStatusOptions,
   computeAnalytics,
   experienceRank,
   isClosingSoon,
@@ -24,9 +25,29 @@ describe("playtest status transitions", () => {
     expect(canTransitionPlaytestStatus("review", "completed")).toBe(true);
   });
 
-  it("rejects skipping steps and moving backwards", () => {
+  it("rejects skipping steps", () => {
     expect(canTransitionPlaytestStatus("draft", "completed")).toBe(false);
-    expect(canTransitionPlaytestStatus("completed", "recruiting")).toBe(false);
+    expect(canTransitionPlaytestStatus("recruiting", "draft")).toBe(false);
+    expect(canTransitionPlaytestStatus("archived", "recruiting", "2999-01-01T00:00:00Z")).toBe(false);
+  });
+
+  it("reopens applications only before the closing date", () => {
+    const now = new Date("2026-06-01T00:00:00Z");
+    expect(canTransitionPlaytestStatus("review", "recruiting", "2026-06-06T00:00:00Z", now)).toBe(true);
+    expect(canTransitionPlaytestStatus("closed", "recruiting", "2026-06-06T00:00:00Z", now)).toBe(true);
+    expect(canTransitionPlaytestStatus("review", "recruiting", "2026-05-30T00:00:00Z", now)).toBe(false);
+    // Going back to testing doesn't reopen applications, so the date doesn't matter.
+    expect(canTransitionPlaytestStatus("closed", "in-progress", "2026-05-30T00:00:00Z", now)).toBe(true);
+  });
+
+  it("lists forward moves first, then the undo moves the date allows", () => {
+    const now = new Date("2026-06-01T00:00:00Z");
+    expect(playtestStatusOptions({ status: "review", closesAt: "2026-06-06T00:00:00Z" }, now)).toEqual([
+      "completed", "closed", "recruiting", "in-progress",
+    ]);
+    expect(playtestStatusOptions({ status: "review", closesAt: "2026-05-01T00:00:00Z" }, now)).toEqual([
+      "completed", "closed", "in-progress",
+    ]);
   });
 
   it("treats archived as terminal", () => {
