@@ -374,6 +374,7 @@ The frontend CI workflow runs these checks on pushes and pull requests. Backend 
 
 ## Further Documentation
 
+- [`docs/notes.md`](docs/notes.md): one-stop notes on the whole frontend (architecture, data flow, decisions, trade-offs, interview Q&A)
 - [`docs/architecture.md`](docs/architecture.md): frontend layers, rendering, and data flow
 - [`docs/state-management.md`](docs/state-management.md): Zustand cache, authentication, reads, writes, and workflow rules
 - [`docs/routes.md`](docs/routes.md): route-by-route product surface
